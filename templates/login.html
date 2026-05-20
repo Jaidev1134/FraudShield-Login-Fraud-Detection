@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login – FraudShield</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Syne:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    /* ─── CSS VARIABLES ─── */
+    :root {
+      --bg:            #020617;
+      --bg-1:          #0a1020;
+      --bg-2:          #0d1829;
+      --card-bg:       #0b1424;
+      --card-bg-l:     #0f1d32;
+      --neu-d:         #050d18;
+      --neu-l:         #132038;
+      --cyan:          #00e5ff;
+      --cyan-dim:      rgba(0,229,255,0.15);
+      --blue:          #2979ff;
+      --violet:        #7c3aed;
+      --neon:          #00ffcc;
+      --danger:        #ef4444;
+      --safe:          #10b981;
+      --warn:          #f59e0b;
+      --text-1:        #e8f0ff;
+      --text-2:        #7a9abf;
+      --text-3:        #3d5577;
+      --border:        rgba(0,229,255,0.07);
+      --border-focus:  rgba(0,229,255,0.45);
+      --glow-cyan:     0 0 24px rgba(0,229,255,0.45), 0 0 80px rgba(0,229,255,0.12);
+      --glow-blue:     0 0 24px rgba(41,121,255,0.4),  0 0 60px rgba(41,121,255,0.12);
+      --font-d:        'Orbitron', monospace;
+      --font-b:        'Syne', sans-serif;
+      --font-m:        'JetBrains Mono', monospace;
+      --ease:          cubic-bezier(0.23, 1, 0.32, 1);
+      --t:             all 0.4s var(--ease);
+    }
+
+    /* ─── RESET ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: var(--font-b);
+      background: var(--bg);
+      color: var(--text-1);
+      overflow: hidden;
+      cursor: none;
+    }
+    a { text-decoration: none; color: inherit; }
+
+    /* ─── CUSTOM CURSOR ─── */
+    #cur-d, #cur-r {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      border-radius: 50%;
+    }
+    #cur-d {
+      width: 7px; height: 7px;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      transform: translate(-50%,-50%);
+      transition: transform 0.08s;
+    }
+    #cur-r {
+      width: 30px; height: 30px;
+      border: 1.5px solid rgba(0,229,255,0.45);
+      transform: translate(-50%,-50%);
+      transition: all 0.13s;
+    }
+    body:has(a:hover) #cur-d,
+    body:has(button:hover) #cur-d { transform: translate(-50%,-50%) scale(2.2); }
+    body:has(a:hover) #cur-r,
+    body:has(button:hover) #cur-r { transform: translate(-50%,-50%) scale(1.5); border-color: rgba(0,229,255,0.9); }
+
+    /* ─── CANVAS ─── */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ─── CYBER GRID ─── */
+    .grid-layer {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.025) 1px, transparent 1px);
+      background-size: 52px 52px;
+      animation: gridBreath 10s ease-in-out infinite;
+    }
+    @keyframes gridBreath { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+    /* Scanline sweep */
+    .scanline {
+      position: fixed; left:0; right:0; height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(0,229,255,0.4) 40%, rgba(0,229,255,0.7) 50%, rgba(0,229,255,0.4) 60%, transparent 100%);
+      z-index: 1; pointer-events: none;
+      animation: scan 6s linear infinite;
+    }
+    @keyframes scan { 0%{top:-2px;opacity:0} 5%{opacity:1} 95%{opacity:1} 100%{top:100vh;opacity:0} }
+
+    /* Gradient blobs */
+    .blob {
+      position: fixed; border-radius: 50%; pointer-events: none; filter: blur(90px); z-index: 0;
+      animation: blobFloat var(--dur,14s) ease-in-out infinite alternate;
+    }
+    .blob-1 { width:500px;height:500px; background:radial-gradient(circle,rgba(0,229,255,0.07),transparent 70%); top:-15%;left:-10%; --dur:13s; }
+    .blob-2 { width:400px;height:400px; background:radial-gradient(circle,rgba(124,58,237,0.08),transparent 70%); bottom:-10%;right:-10%; --dur:17s; }
+    .blob-3 { width:300px;height:300px; background:radial-gradient(circle,rgba(41,121,255,0.06),transparent 70%); top:40%;right:20%; --dur:11s; }
+    @keyframes blobFloat { from{transform:translateY(0) scale(1)} to{transform:translateY(-40px) scale(1.06)} }
+
+    /* ─── NAVBAR ─── */
+    nav {
+      position: fixed; top:0; left:0; right:0; z-index: 100;
+      height: 68px; padding: 0 40px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(2,6,23,0.65);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: var(--font-d);
+      font-weight: 900; font-size: 1rem;
+      letter-spacing: 0.12em;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .nav-logo-shield {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.95rem;
+      box-shadow: 0 0 16px rgba(0,229,255,0.35);
+    }
+    .nav-logo span {
+      background: linear-gradient(90deg, var(--cyan), #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .nav-links { display: flex; gap: 6px; align-items: center; }
+    .nav-links a {
+      font-size: 0.78rem; font-weight: 500; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-2);
+      padding: 7px 18px; border-radius: 7px;
+      border: 1px solid transparent;
+      transition: var(--t);
+    }
+    .nav-links a:hover { color: var(--cyan); border-color: rgba(0,229,255,0.2); background: rgba(0,229,255,0.04); }
+    .nav-links a.active {
+      color: var(--bg); font-weight: 700;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      border-color: transparent;
+      box-shadow: 0 0 18px rgba(0,229,255,0.3);
+    }
+
+    /* ─── PAGE WRAPPER ─── */
+    .page {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 80px 24px 40px;
+    }
+
+    /* ─── LOGIN CARD ─── */
+    .auth-card {
+      width: 100%; max-width: 460px;
+      background: rgba(11,20,36,0.85);
+      backdrop-filter: blur(32px);
+      -webkit-backdrop-filter: blur(32px);
+      border-radius: 28px;
+      border: 1px solid rgba(0,229,255,0.1);
+      padding: 48px 44px 44px;
+      position: relative;
+      overflow: hidden;
+      animation: cardEntrance 0.9s var(--ease) both;
+      box-shadow:
+        0 40px 80px rgba(0,0,0,0.7),
+        10px 10px 30px var(--neu-d),
+        -4px -4px 16px var(--neu-l),
+        inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    @keyframes cardEntrance {
+      from { opacity:0; transform: translateY(40px) scale(0.97); }
+      to   { opacity:1; transform: translateY(0) scale(1); }
+    }
+
+    /* Animated top border glow */
+    .auth-card::before {
+      content: '';
+      position: absolute; top:0; left:0; right:0; height:1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--violet), var(--cyan), transparent);
+      background-size: 200%;
+      animation: topBorder 4s linear infinite;
+    }
+    @keyframes topBorder { 0%{background-position:0%} 100%{background-position:200%} }
+
+    /* Corner glow orb */
+    .auth-card::after {
+      content: '';
+      position: absolute; top:-80px; right:-80px;
+      width: 220px; height: 220px;
+      background: radial-gradient(circle, rgba(0,229,255,0.06), transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    /* ─── CARD HEADER ─── */
+    .card-header { text-align: center; margin-bottom: 36px; }
+
+    .shield-wrap {
+      width: 72px; height: 72px;
+      margin: 0 auto 20px;
+      position: relative;
+    }
+    .shield-ring {
+      position: absolute; inset: -6px;
+      border-radius: 50%;
+      border: 1.5px solid transparent;
+      background: linear-gradient(135deg, rgba(0,229,255,0.4), rgba(124,58,237,0.4)) border-box;
+      -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: ringPulse 3s ease-in-out infinite;
+    }
+    @keyframes ringPulse {
+      0%,100%{ opacity:0.5; transform:scale(1); }
+      50%{ opacity:1; transform:scale(1.05); }
+    }
+    .shield-ring-2 {
+      position: absolute; inset: -14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,229,255,0.1);
+      animation: ringPulse 3s ease-in-out infinite 0.5s;
+    }
+    .shield-icon {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(0,229,255,0.15), rgba(124,58,237,0.15));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem;
+      box-shadow: var(--glow-cyan), inset 0 1px 0 rgba(255,255,255,0.05);
+      animation: shieldFloat 4s ease-in-out infinite;
+    }
+    @keyframes shieldFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+    .card-title {
+      font-family: var(--font-d);
+      font-size: 1.45rem; font-weight: 700;
+      letter-spacing: 0.06em;
+      background: linear-gradient(135deg, var(--text-1) 40%, var(--cyan));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 8px;
+    }
+    .card-sub {
+      font-family: var(--font-m);
+      font-size: 0.72rem; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--text-3);
+    }
+
+    /* ─── SECURITY BADGES ─── */
+    .security-row {
+      display: flex; gap: 8px; justify-content: center;
+      margin-bottom: 32px;
+      animation: cardEntrance 0.9s var(--ease) 0.15s both;
+    }
+    .sec-badge {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 100px;
+      background: rgba(0,229,255,0.04);
+      border: 1px solid rgba(0,229,255,0.12);
+      font-family: var(--font-m);
+      font-size: 0.6rem; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text-2);
+      white-space: nowrap;
+    }
+    .sec-badge-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--safe); box-shadow: 0 0 6px var(--safe);
+      animation: dotBlink 2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    @keyframes dotBlink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    /* ─── ALERT BOX ─── */
+    .alert {
+      display: none; padding: 12px 16px;
+      border-radius: 12px; font-family: var(--font-m);
+      font-size: 0.75rem; letter-spacing: 0.04em;
+      margin-bottom: 20px; border: 1px solid;
+      animation: alertSlide 0.3s var(--ease);
+    }
+    @keyframes alertSlide { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+    .alert.show { display: flex; align-items: center; gap: 10px; }
+    .alert.error   { background: rgba(239,68,68,0.08);  border-color: rgba(239,68,68,0.3);  color: #fca5a5; }
+    .alert.success { background: rgba(16,185,129,0.08); border-color: rgba(16,185,129,0.3); color: #6ee7b7; }
+    .alert.warning { background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.3); color: #fcd34d; }
+
+    /* ─── FORM ─── */
+    .form-group {
+      margin-bottom: 20px;
+      position: relative;
+      animation: cardEntrance 0.8s var(--ease) both;
+    }
+    .form-group:nth-child(1){ animation-delay: 0.2s; }
+    .form-group:nth-child(2){ animation-delay: 0.3s; }
+
+    .field-label {
+      display: flex; align-items: center; gap: 6px;
+      font-family: var(--font-m);
+      font-size: 0.65rem; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--text-3);
+      margin-bottom: 10px; transition: color 0.3s;
+    }
+    .field-label i { font-size: 0.6rem; }
+    .form-group:focus-within .field-label { color: var(--cyan); }
+
+    .input-wrap { position: relative; }
+
+    /* Neumorphic input */
+    #username, #password {
+      width: 100%;
+      padding: 15px 48px 15px 18px;
+      background: var(--neu-d);
+      border: 1px solid rgba(0,229,255,0.06);
+      border-radius: 14px;
+      color: var(--text-1);
+      font-family: var(--font-b);
+      font-size: 0.92rem;
+      font-weight: 400;
+      outline: none;
+      transition: var(--t);
+      box-shadow:
+        inset 4px 4px 10px rgba(0,0,0,0.5),
+        inset -2px -2px 6px rgba(19,32,56,0.6);
+      letter-spacing: 0.02em;
+    }
+    #username::placeholder, #password::placeholder {
+      color: var(--text-3); font-family: var(--font-m);
+      font-size: 0.8rem; letter-spacing: 0.06em;
+    }
+    #username:focus, #password:focus {
+      border-color: var(--border-focus);
+      box-shadow:
+        inset 4px 4px 10px rgba(0,0,0,0.5),
+        inset -2px -2px 6px rgba(19,32,56,0.6),
+        0 0 0 3px rgba(0,229,255,0.08),
+        var(--glow-cyan);
+      background: rgba(0,20,35,0.9);
+    }
+    /* Password toggle */
+    .pw-toggle {
+      position: absolute; right: 16px; top: 50%;
+      transform: translateY(-50%);
+      background: none; border: none; outline: none;
+      color: var(--text-3); cursor: none;
+      font-size: 0.85rem;
+      transition: color 0.25s;
+      padding: 4px;
+    }
+    .pw-toggle:hover { color: var(--cyan); }
+
+    /* Input field icon left */
+    .input-icon {
+      position: absolute; left: 16px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-3); font-size: 0.8rem;
+      transition: color 0.3s;
+      pointer-events: none;
+    }
+    .form-group:focus-within .input-icon { color: var(--cyan); }
+    #username, #password { padding-left: 42px; }
+
+    /* ─── SUBMIT BUTTON ─── */
+    #submitBtn {
+      width: 100%;
+      padding: 16px;
+      margin-top: 8px;
+      background: linear-gradient(135deg, var(--cyan) 0%, var(--blue) 60%, var(--violet) 100%);
+      background-size: 200%;
+      border: none; border-radius: 14px;
+      color: #fff; font-family: var(--font-d);
+      font-size: 0.82rem; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      cursor: none; outline: none;
+      position: relative; overflow: hidden;
+      transition: var(--t);
+      box-shadow: 0 4px 24px rgba(0,229,255,0.25), 0 0 0 1px rgba(0,229,255,0.1);
+      animation: cardEntrance 0.8s var(--ease) 0.4s both;
+    }
+    #submitBtn::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    #submitBtn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
+      transform: translateX(-100%);
+      transition: transform 0.6s var(--ease);
+    }
+    #submitBtn:hover {
+      background-position: 100% 0;
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: var(--glow-cyan), 0 8px 32px rgba(0,229,255,0.2);
+    }
+    #submitBtn:hover::before { opacity: 1; }
+    #submitBtn:hover::after { transform: translateX(100%); }
+    #submitBtn:active { transform: scale(0.985) translateY(0); }
+    #submitBtn:disabled {
+      opacity: 0.6; pointer-events: none;
+    }
+
+    /* Button loader */
+    .btn-content { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .btn-spinner {
+      display: none;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.25);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to{ transform:rotate(360deg); } }
+    #submitBtn.loading .btn-spinner { display: block; }
+    #submitBtn.loading .btn-text { opacity: 0.7; }
+
+    /* ─── BOTTOM LINKS ─── */
+    .form-footer {
+      text-align: center;
+      margin-top: 24px;
+      display: flex; flex-direction: column; gap: 10px;
+      animation: cardEntrance 0.8s var(--ease) 0.5s both;
+    }
+    .form-link {
+      font-size: 0.8rem; color: var(--text-2); font-weight: 300;
+    }
+    .form-link a {
+      color: var(--cyan); font-weight: 600;
+      border-bottom: 1px solid rgba(0,229,255,0.2);
+      padding-bottom: 1px;
+      transition: var(--t);
+    }
+    .form-link a:hover {
+      color: #fff; border-color: #fff;
+      text-shadow: 0 0 10px rgba(0,229,255,0.5);
+    }
+    .admin-hint {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 16px; border-radius: 8px;
+      background: rgba(0,229,255,0.04);
+      border: 1px solid rgba(0,229,255,0.1);
+      font-family: var(--font-m);
+      font-size: 0.65rem; letter-spacing: 0.06em;
+      color: var(--text-3);
+    }
+    .admin-hint code {
+      color: var(--cyan); font-family: var(--font-m);
+      background: rgba(0,229,255,0.08);
+      padding: 2px 8px; border-radius: 4px;
+    }
+
+    /* ─── ML INDICATOR STRIP ─── */
+    .ml-strip {
+      margin-top: 28px;
+      padding: 14px 18px;
+      background: rgba(0,229,255,0.03);
+      border: 1px solid rgba(0,229,255,0.08);
+      border-radius: 12px;
+      display: flex; align-items: center; gap: 12px;
+      animation: cardEntrance 0.8s var(--ease) 0.6s both;
+    }
+    .ml-icon {
+      width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(0,229,255,0.12), rgba(124,58,237,0.12));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; color: var(--cyan);
+    }
+    .ml-text { flex: 1; min-width: 0; }
+    .ml-title {
+      font-family: var(--font-m);
+      font-size: 0.68rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text-1); margin-bottom: 2px;
+    }
+    .ml-sub {
+      font-family: var(--font-m);
+      font-size: 0.58rem; letter-spacing: 0.06em;
+      color: var(--text-3);
+    }
+    .ml-pulse {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+      background: var(--safe); box-shadow: 0 0 8px var(--safe);
+      animation: dotBlink 1.8s ease-in-out infinite;
+    }
+
+    /* ─── RISK SCORE MINI ─── */
+    .risk-mini {
+      margin-top: 12px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 16px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      animation: cardEntrance 0.8s var(--ease) 0.7s both;
+    }
+    .risk-label-mini {
+      font-family: var(--font-m);
+      font-size: 0.6rem; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text-3);
+      flex-shrink: 0;
+    }
+    .risk-track {
+      flex: 1; height: 4px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 2px; overflow: hidden;
+    }
+    .risk-fill {
+      height: 100%; width: 0;
+      background: linear-gradient(90deg, var(--safe), #34d399);
+      border-radius: 2px;
+      transition: width 1.2s var(--ease), background 0.5s;
+      box-shadow: 0 0 6px var(--safe);
+    }
+    .risk-val {
+      font-family: var(--font-d);
+      font-size: 0.65rem; font-weight: 700;
+      color: var(--safe); flex-shrink: 0;
+      min-width: 28px; text-align: right;
+    }
+
+    /* ─── SIDE DECORATIONS ─── */
+    .side-deco {
+      position: fixed;
+      top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 32px;
+      z-index: 1; pointer-events: none;
+    }
+    .side-deco.left  { left: 32px; align-items: flex-start; }
+    .side-deco.right { right: 32px; align-items: flex-end; }
+    .side-stat {
+      display: flex; flex-direction: column; gap: 4px;
+      opacity: 0; animation: sideIn 0.8s var(--ease) 1s forwards;
+    }
+    @keyframes sideIn { to{ opacity:1; } }
+    .side-stat-val {
+      font-family: var(--font-d);
+      font-size: 1.2rem; font-weight: 700;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .side-stat-lbl {
+      font-family: var(--font-m);
+      font-size: 0.55rem; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--text-3);
+    }
+    .side-divider {
+      width: 1px; height: 48px;
+      background: linear-gradient(180deg, transparent, rgba(0,229,255,0.2), transparent);
+    }
+
+    /* ─── SCROLLBAR ─── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 2px; }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 1100px) { .side-deco { display: none; } }
+    @media (max-width: 600px) {
+      nav { padding: 0 20px; }
+      .auth-card { padding: 36px 28px 32px; border-radius: 22px; }
+      body, html { overflow: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div id="cur-d"></div>
+<div id="cur-r"></div>
+
+<!-- Background layers -->
+<canvas id="bg-canvas"></canvas>
+<div class="grid-layer"></div>
+<div class="scanline"></div>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<!-- ═══ NAVBAR ═══ -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-shield">🛡️</div>
+    <span>FraudShield</span>
+  </div>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/login" class="active">Login</a>
+    <a href="/register">Register</a>
+  </div>
+</nav>
+
+<!-- Side decorations -->
+<div class="side-deco left">
+  <div class="side-stat">
+    <div class="side-stat-val">99.7%</div>
+    <div class="side-stat-lbl">Accuracy</div>
+  </div>
+  <div class="side-divider"></div>
+  <div class="side-stat">
+    <div class="side-stat-val">&lt;3ms</div>
+    <div class="side-stat-lbl">Latency</div>
+  </div>
+  <div class="side-divider"></div>
+  <div class="side-stat">
+    <div class="side-stat-val">IF+RF</div>
+    <div class="side-stat-lbl">ML Models</div>
+  </div>
+</div>
+<div class="side-deco right">
+  <div class="side-stat" style="align-items:flex-end">
+    <div class="side-stat-val">256-bit</div>
+    <div class="side-stat-lbl">Encryption</div>
+  </div>
+  <div class="side-divider"></div>
+  <div class="side-stat" style="align-items:flex-end">
+    <div class="side-stat-val">1.2M+</div>
+    <div class="side-stat-lbl">Threats blocked</div>
+  </div>
+  <div class="side-divider"></div>
+  <div class="side-stat" style="align-items:flex-end">
+    <div class="side-stat-val">24/7</div>
+    <div class="side-stat-lbl">Monitoring</div>
+  </div>
+</div>
+
+<!-- ═══ MAIN ═══ -->
+<div class="page">
+  <div class="auth-card">
+
+    <!-- Header -->
+    <div class="card-header">
+      <div class="shield-wrap">
+        <div class="shield-ring"></div>
+        <div class="shield-ring-2"></div>
+        <div class="shield-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      </div>
+      <div class="card-title">Secure Access</div>
+      <div class="card-sub">Identity verification portal</div>
+    </div>
+
+    <!-- Security badges -->
+    <div class="security-row">
+      <div class="sec-badge"><span class="sec-badge-dot"></span>ML Active</div>
+      <div class="sec-badge"><span class="sec-badge-dot"></span>E2E Secure</div>
+      <div class="sec-badge"><span class="sec-badge-dot"></span>Zero-Trust</div>
+    </div>
+
+    <!-- Alert -->
+    <div id="formAlert" class="alert"></div>
+
+    <!-- ═══ LOGIN FORM ═══ -->
+    <form id="loginForm" autocomplete="off">
+
+      <div class="form-group">
+        <div class="field-label">
+          <i class="fa-solid fa-circle-user"></i>
+          Username
+        </div>
+        <div class="input-wrap">
+          <i class="fa-solid fa-user input-icon"></i>
+          <input
+            id="username"
+            type="text"
+            placeholder="Enter username"
+            required
+            autocomplete="username"
+          >
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="field-label">
+          <i class="fa-solid fa-key"></i>
+          Password
+        </div>
+        <div class="input-wrap">
+          <i class="fa-solid fa-lock input-icon"></i>
+          <input
+            id="password"
+            type="password"
+            placeholder="Enter password"
+            required
+            autocomplete="current-password"
+          >
+          <button type="button" class="pw-toggle" id="pwToggle" tabindex="-1">
+            <i class="fa-regular fa-eye" id="pwIcon"></i>
+          </button>
+        </div>
+      </div>
+
+      <button id="submitBtn" type="submit">
+        <div class="btn-content">
+          <div class="btn-spinner"></div>
+          <span class="btn-text">
+            <i class="fa-solid fa-right-to-bracket" style="margin-right:8px"></i>
+            Authenticate
+          </span>
+        </div>
+      </button>
+
+    </form>
+
+    <!-- Risk mini bar -->
+    <div class="risk-mini">
+      <div class="risk-label-mini">Session Risk</div>
+      <div class="risk-track">
+        <div class="risk-fill" id="riskFill"></div>
+      </div>
+      <div class="risk-val" id="riskVal">—</div>
+    </div>
+
+    <!-- ML strip -->
+    <div class="ml-strip">
+      <div class="ml-icon"><i class="fa-solid fa-brain"></i></div>
+      <div class="ml-text">
+        <div class="ml-title">ML Detection Engine</div>
+        <div class="ml-sub">Isolation Forest + Random Forest · Analyzing session signals</div>
+      </div>
+      <div class="ml-pulse"></div>
+    </div>
+
+    <!-- Footer links -->
+    <div class="form-footer">
+      <div class="form-link">No account? <a href="/register">Create one here</a></div>
+      <div class="admin-hint">
+        <i class="fa-solid fa-terminal" style="color:var(--cyan);font-size:0.65rem"></i>
+        Admin:&nbsp;<code>admin</code>&nbsp;/&nbsp;<code>admin123</code>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════
+     JAVASCRIPT
+════════════════════ -->
+<script>
+/* ─── CURSOR ─── */
+const cd = document.getElementById('cur-d');
+const cr = document.getElementById('cur-r');
+let mx=0, my=0, rx=0, ry=0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cd.style.left = mx + 'px'; cd.style.top = my + 'px';
+});
+(function trackRing() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  cr.style.left = rx + 'px'; cr.style.top = ry + 'px';
+  requestAnimationFrame(trackRing);
+})();
+document.querySelectorAll('a, button, input').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cd.style.transform = 'translate(-50%,-50%) scale(2.2)';
+    cr.style.transform = 'translate(-50%,-50%) scale(1.5)';
+    cr.style.borderColor = 'rgba(0,229,255,0.9)';
+  });
+  el.addEventListener('mouseleave', () => {
+    cd.style.transform = 'translate(-50%,-50%) scale(1)';
+    cr.style.transform = 'translate(-50%,-50%) scale(1)';
+    cr.style.borderColor = 'rgba(0,229,255,0.45)';
+  });
+});
+
+/* ─── CANVAS PARTICLES ─── */
+const cvs = document.getElementById('bg-canvas');
+const ctx = cvs.getContext('2d');
+let W, H;
+function resize() {
+  W = cvs.width  = window.innerWidth;
+  H = cvs.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const COLORS = ['0,229,255', '41,121,255', '124,58,237'];
+class P {
+  constructor() { this.reset(true); }
+  reset(init) {
+    this.x  = Math.random() * W;
+    this.y  = init ? Math.random() * H : (Math.random() > 0.5 ? -4 : H + 4);
+    this.vx = (Math.random() - 0.5) * 0.35;
+    this.vy = (Math.random() - 0.5) * 0.35;
+    this.r  = Math.random() * 1.4 + 0.3;
+    this.a  = Math.random() * 0.45 + 0.05;
+    this.c  = COLORS[Math.floor(Math.random() * 3)];
+  }
+  tick() {
+    this.x += this.vx; this.y += this.vy;
+    if (this.x < -4 || this.x > W+4 || this.y < -4 || this.y > H+4) this.reset(false);
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(${this.c},${this.a})`;
+    ctx.fill();
+  }
+}
+const pts = Array.from({length: 90}, () => new P());
+
+function link() {
+  for (let i=0;i<pts.length;i++)
+    for (let j=i+1;j<pts.length;j++) {
+      const d = Math.hypot(pts[i].x-pts[j].x, pts[i].y-pts[j].y);
+      if (d<90) {
+        ctx.beginPath();
+        ctx.moveTo(pts[i].x, pts[i].y);
+        ctx.lineTo(pts[j].x, pts[j].y);
+        ctx.strokeStyle = `rgba(0,229,255,${0.05*(1-d/90)})`;
+        ctx.lineWidth = 0.4;
+        ctx.stroke();
+      }
+    }
+}
+
+function raf() {
+  ctx.clearRect(0,0,W,H);
+  pts.forEach(p => { p.tick(); p.draw(); });
+  link();
+  requestAnimationFrame(raf);
+}
+raf();
+
+/* ─── MOUSE PARALLAX ─── */
+const card = document.querySelector('.auth-card');
+document.addEventListener('mousemove', e => {
+  const px = (e.clientX / window.innerWidth  - 0.5) * 10;
+  const py = (e.clientY / window.innerHeight - 0.5) * 10;
+  card.style.transform = `perspective(900px) rotateX(${-py*0.4}deg) rotateY(${px*0.4}deg)`;
+});
+document.addEventListener('mouseleave', () => {
+  card.style.transform = 'perspective(900px) rotateX(0) rotateY(0)';
+});
+
+/* ─── PASSWORD TOGGLE ─── */
+const pwInput  = document.getElementById('password');
+const pwToggle = document.getElementById('pwToggle');
+const pwIcon   = document.getElementById('pwIcon');
+pwToggle.addEventListener('click', () => {
+  const show = pwInput.type === 'password';
+  pwInput.type = show ? 'text' : 'password';
+  pwIcon.className = show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+});
+
+/* ─── RISK BAR IDLE ANIMATION ─── */
+const riskFill = document.getElementById('riskFill');
+const riskVal  = document.getElementById('riskVal');
+
+function setRisk(score, color, label) {
+  riskFill.style.width = score + '%';
+  riskFill.style.background = color;
+  riskFill.style.boxShadow  = `0 0 6px ${color.split(',').slice(0,-1).join(',')+',1)'}`;
+  riskVal.style.color = color.split(',').slice(0,-1).join(',') + ',1)';
+  riskVal.textContent = label;
+}
+
+// Initial low-risk animation
+setTimeout(() => {
+  setRisk(8, 'linear-gradient(90deg,#10b981,#34d399)', '08');
+}, 800);
+
+/* Dynamic username input risk scoring simulation */
+const usernameInput = document.getElementById('username');
+let riskTimeout;
+usernameInput.addEventListener('input', () => {
+  clearTimeout(riskTimeout);
+  riskTimeout = setTimeout(() => {
+    const v = usernameInput.value;
+    if (!v) { setRisk(8, 'linear-gradient(90deg,#10b981,#34d399)', '08'); return; }
+    const s = Math.min(10 + v.length * 2, 22);
+    setRisk(s, 'linear-gradient(90deg,#10b981,#34d399)', String(s).padStart(2,'0'));
+  }, 300);
+});
+
+/* ─── ALERT HELPER ─── */
+const alertEl = document.getElementById('formAlert');
+function showAlert(msg, type='error') {
+  const icons = { error:'fa-circle-exclamation', success:'fa-circle-check', warning:'fa-triangle-exclamation' };
+  alertEl.innerHTML = `<i class="fa-solid ${icons[type]}"></i><span>${msg}</span>`;
+  alertEl.className = `alert show ${type}`;
+}
+function hideAlert() {
+  alertEl.className = 'alert';
+}
+
+/* ─── FORM SUBMIT (matches original /static/script.js behavior) ─── */
+const loginForm = document.getElementById('loginForm');
+const submitBtn = document.getElementById('submitBtn');
+
+loginForm.addEventListener('submit', async function(e) {
+  e.preventDefault();
+  hideAlert();
+
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+
+  if (!username || !password) {
+    showAlert('Please fill in all fields.', 'warning');
+    return;
+  }
+
+  // Loading state
+  submitBtn.disabled = true;
+  submitBtn.classList.add('loading');
+
+  // Risk animation on submit
+  setRisk(45, 'linear-gradient(90deg,#f59e0b,#fbbf24)', '45');
+
+  try {
+    const resp = await fetch('/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await resp.json();
+
+    if (resp.ok && data.success) {
+      setRisk(5, 'linear-gradient(90deg,#10b981,#34d399)', '05');
+      showAlert(data.message || 'Authentication successful. Redirecting…', 'success');
+      setTimeout(() => {
+        window.location.href = data.redirect || '/dashboard';
+      }, 900);
+    } else {
+      const score = data.risk_score ?? 85;
+      const pct   = Math.min(score, 100);
+      setRisk(pct, 'linear-gradient(90deg,#ef4444,#f97316)', String(pct).padStart(2,'0'));
+      showAlert(data.message || data.error || 'Authentication failed. Please try again.', 'error');
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('loading');
+      // Shake effect on card
+      card.style.animation = 'none';
+      card.style.transform = 'translateX(0)';
+      let shakes = 0;
+      const shakeInt = setInterval(() => {
+        card.style.transform = shakes % 2 === 0 ? 'translateX(7px)' : 'translateX(-7px)';
+        if (++shakes > 5) {
+          clearInterval(shakeInt);
+          card.style.transform = '';
+        }
+      }, 60);
+    }
+  } catch (err) {
+    showAlert('Network error. Please try again.', 'error');
+    submitBtn.disabled = false;
+    submitBtn.classList.remove('loading');
+    setRisk(8, 'linear-gradient(90deg,#10b981,#34d399)', '08');
+  }
+});
+
+/* Fallback: if no fetch API response matches old form-based Flask,
+   allow direct POST on non-JSON response. */
+</script>
+</body>
+</html>

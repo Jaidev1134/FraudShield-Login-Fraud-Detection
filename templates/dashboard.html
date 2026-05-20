@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard – FraudShield</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<nav>
+  <div class="nav-logo">🛡️ FraudShield</div>
+  <div class="nav-links">
+    <span style="color:var(--muted);font-size:.9rem;">Hello, {{ username }}</span>
+    <a href="/logout">Logout</a>
+  </div>
+</nav>
+
+<div class="page-content" id="dashboardMain">
+  <div class="page-header">
+    <h1>My Dashboard</h1>
+    <p>Your login security overview</p>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Last Login</div>
+      <div class="stat-value" id="lastLoginTime" style="font-size:1rem;margin-top:.5rem;">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Last IP</div>
+      <div class="stat-value" id="lastLoginIP" style="font-size:1.1rem;">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Last Risk Score</div>
+      <div class="stat-value" id="lastRiskScore">—</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Risk Score Gauge</div>
+      <div class="gauge-container">
+        <div class="gauge-wrapper">
+          <canvas id="gaugeCanvas"></canvas>
+        </div>
+        <span id="riskBadge" class="risk-badge risk-low">—</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Risk Score History</div>
+      <canvas id="riskChart" height="180"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Known Devices</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Fingerprint</th><th>User Agent</th><th>First Seen</th><th>Last Seen</th></tr>
+        </thead>
+        <tbody id="deviceList"><tr><td colspan="4" style="color:var(--muted);">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Recent Login Attempts</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Time</th><th>IP Address</th><th>Risk Score</th><th>Status</th></tr>
+        </thead>
+        <tbody id="attemptsTable"><tr><td colspan="4" style="color:var(--muted);">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>

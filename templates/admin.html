@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin – FraudShield</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<nav>
+  <div class="nav-logo">🛡️ FraudShield</div>
+  <div class="nav-links">
+    <span style="color:var(--yellow);font-size:.85rem;">⚡ ADMIN</span>
+    <span style="color:var(--muted);font-size:.9rem;margin-left:1rem;">{{ username }}</span>
+    <a href="/logout">Logout</a>
+  </div>
+</nav>
+
+<div class="page-content" id="adminMain">
+  <div class="page-header">
+    <h1>Admin Dashboard</h1>
+    <p>System-wide fraud detection analytics</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Failed Logins – Last 7 Days</div>
+      <canvas id="failedChart" height="220"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Risk Level Distribution</div>
+      <canvas id="riskDistChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Top Risky Users</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Username</th><th>Avg Risk</th><th>Total Attempts</th><th>Failures</th></tr>
+        </thead>
+        <tbody id="riskyUsersTable"><tr><td colspan="4" style="color:var(--muted);">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">All Users</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Username</th><th>Email</th><th>Status</th><th>Failed Attempts</th><th>Last Login</th></tr>
+        </thead>
+        <tbody id="usersTable"><tr><td colspan="6" style="color:var(--muted);">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>
